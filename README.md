@@ -77,7 +77,7 @@ The importer uses Three.js GLTFLoader and keeps the GLB scene graph intact, incl
 - Embedded animation clips (the first clip is played automatically)
 - Draco-compressed geometry, EXT_meshopt_compression and KTX2/Basis textures
 
-The Draco and Basis decoder assets are copied from the installed Three.js package into public/ by the predev and prebuild scripts. Do not remove those lifecycle scripts unless decoder asset delivery is replaced.
+The GLTF-specific Draco decoder files (from three/examples/jsm/libs/draco/gltf/) and Basis transcoder files (from three/examples/jsm/libs/basis/) are copied from the installed Three.js package into public/draco/ and public/basis/ by the predev and prebuild scripts. Do not remove those lifecycle scripts unless decoder asset delivery is replaced.
 
 ### Import contract and current limits
 
