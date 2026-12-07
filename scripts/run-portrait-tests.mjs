@@ -19,6 +19,7 @@ const { buildPortraitPayload, parsePortraitResponse, portraitBrief, renderPortra
   pathToFileURL(join(outDir, "portrait-shim.ts")).href
 );
 const { FACE_DEFAULTS } = await import(pathToFileURL(join(outDir, "face-shim.ts")).href);
+const { ARKIT_BLENDSHAPES, mapMorphValues, detectArkitMorphCount } = await import(pathToFileURL(join(root, "src/lib/avatar.ts")).href);
 
 let passed = 0;
 let failed = 0;
@@ -157,5 +158,18 @@ await ok("malformed via fetch", async () => {
   }
 });
 
+await ok("ARKit standard contains 52 channels", () => {
+  if (ARKIT_BLENDSHAPES.length !== 52) throw new Error(`expected 52 channels, got ${ARKIT_BLENDSHAPES.length}`);
+});
+
+await ok("ARKit names map case-insensitively across naming styles", () => {
+  const values = mapMorphValues(["Eye_Blink_Left", "jawOpen", "tongueOut"], { eyeBlinkLeft: 0.7, JAW_OPEN: 0.4, tongueOut: 2 });
+  if (values.Eye_Blink_Left !== 0.7 || values.jawOpen !== 0.4 || values.tongueOut !== 1) throw new Error("morph mapping or clamping failed");
+});
+
+await ok("ARKit detection counts only unique known channels", () => {
+  const count = detectArkitMorphCount(["jawOpen", "Jaw_Open", "tongueOut", "customSmile"]);
+  if (count !== 2) throw new Error(`expected 2 unique ARKit channels, got ${count}`);
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
