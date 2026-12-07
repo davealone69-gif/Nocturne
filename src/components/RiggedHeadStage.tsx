@@ -4,10 +4,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { ARKIT_BLENDSHAPES, detectArkitMorphCount, mapMorphValues, normalizeMorphName, type MorphValues } from "../lib/avatar";
 
 type Props = { file: File; onStatus: (message: string) => void };
 type MorphBinding = { mesh: THREE.Mesh; index: number };
-type MorphValues = Record<string, number>;
 type ImportReport = {
   meshes: number;
   skinnedMeshes: number;
@@ -21,19 +21,7 @@ type ImportReport = {
   textures: number;
 };
 
-const ARKIT_NAMES = [
-  "browDownLeft", "browDownRight", "browInnerUp", "browOuterUpLeft", "browOuterUpRight",
-  "cheekPuff", "cheekSquintLeft", "cheekSquintRight", "eyeBlinkLeft", "eyeBlinkRight",
-  "eyeLookDownLeft", "eyeLookDownRight", "eyeLookInLeft", "eyeLookInRight",
-  "eyeLookOutLeft", "eyeLookOutRight", "eyeLookUpLeft", "eyeLookUpRight",
-  "eyeSquintLeft", "eyeSquintRight", "eyeWideLeft", "eyeWideRight", "jawForward",
-  "jawLeft", "jawOpen", "jawRight", "mouthClose", "mouthDimpleLeft", "mouthDimpleRight",
-  "mouthFrownLeft", "mouthFrownRight", "mouthFunnel", "mouthLeft",
-  "mouthLowerDownLeft", "mouthLowerDownRight", "mouthPressLeft", "mouthPressRight",
-  "mouthPucker", "mouthRight", "mouthRollLower", "mouthRollUpper", "mouthShrugLower",
-  "mouthShrugUpper", "mouthSmileLeft", "mouthSmileRight", "mouthStretchLeft",
-  "mouthStretchRight", "mouthUpperUpLeft", "mouthUpperUpRight", "noseSneerLeft", "noseSneerRight",
-] as const;
+const ARKIT_NAMES = ARKIT_BLENDSHAPES;
 
 const PRESETS: Record<string, MorphValues> = {
   Neutral: {},
@@ -57,7 +45,7 @@ const VISEMES: Record<string, MorphValues> = {
   TH: { jawOpen: 0.2, mouthFunnel: 0.2 },
 };
 
-const normalize = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+const normalize = normalizeMorphName;
 
 function inspectAvatar(root: THREE.Object3D, animations: THREE.AnimationClip[]) {
   const materials = new Set<THREE.Material>();
@@ -87,10 +75,9 @@ function inspectAvatar(root: THREE.Object3D, animations: THREE.AnimationClip[]) 
     }
   });
 
-  const arkitSet = new Set(ARKIT_NAMES.map(normalize));
   return {
     meshes, skinnedMeshes, bones: bones.size, morphTargets: morphNames.size,
-    arkitTargets: [...morphNames].filter((name) => arkitSet.has(normalize(name))).length,
+    arkitTargets: detectArkitMorphCount([...morphNames]),
     triangles: Math.round(triangles), vertices, clips: animations.map((clip) => clip.name || "Unnamed animation"),
     materials: materials.size, textures: textures.size,
   } satisfies ImportReport;
@@ -139,15 +126,6 @@ function applyMorphValues(bindings: Map<string, MorphBinding[]>, values: MorphVa
   }
 }
 
-function setNamedValues(current: MorphValues, bindings: Map<string, MorphBinding[]>, values: MorphValues) {
-  const next: MorphValues = Object.fromEntries([...bindings.keys()].map((name) => [name, 0]));
-  const lookup = new Map([...bindings.keys()].map((name) => [normalize(name), name]));
-  for (const [requested, value] of Object.entries(values)) {
-    const actual = lookup.get(normalize(requested));
-    if (actual) next[actual] = value;
-  }
-  return Object.keys(next).length ? next : current;
-}
 
 export function RiggedHeadStage({ file, onStatus }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -389,7 +367,7 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
   }, [file, onStatus]);
 
   const setPreset = (preset: MorphValues) => {
-    setMorphValues((current) => setNamedValues(current, bindingsRef.current, preset));
+    setMorphValues(mapMorphValues([...bindingsRef.current.keys()], preset));
   };
 
   const visibleMorphs = showAllMorphs ? morphNames : morphNames.filter((name) => ARKIT_NAMES.some((standard) => normalize(standard) === normalize(name)));
