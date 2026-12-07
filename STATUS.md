@@ -5,25 +5,29 @@
 ## Rigged avatar head import — UNVERIFIED
 
 ### Implemented on feature/rigged-avatar-head-import
-- Local binary GLB file picker and import status reporting
-- Three.js GLTFLoader path for complete skinned meshes and skeletons
+- Local GLB, VRM and ZIP file picker and import status reporting
+- Three.js GLTFLoader path for skinned meshes and skeletons
+- ZIP archive support for a GLB/VRM or a .gltf plus relative texture/binary sidecars
 - Preserves loaded scene, skinning, morph targets, embedded materials/textures and animation clips
 - First embedded animation clip plays automatically
 - Draco, Meshopt and KTX2/Basis decoder setup with local decoder asset preparation
 - Rejects static/non-skinned GLBs rather than pretending they are rigged
 - Import report counts unique skeleton bones, morph target names, meshes, materials, textures and animation clips
 - Existing procedural face studio remains available when no external GLB is loaded
+- Named morph sliders, expression presets, basic viseme presets and embedded animation clip selection
 
 ### Not yet implemented
-- ARKit 52 expression panel / expression mixing and viseme controls
-- Animation clip selector and facial/body retargeting
-- FBX, standalone glTF + sidecars, VRM container and ZIP import
+- Audio-driven lip-sync and phoneme timing
+- Facial bone rig authoring and rig retargeting
+- Head-to-body attachment and shared skeleton mapping
+- Standalone .gltf with external sidecars (must be packaged in ZIP); FBX and OBJ import
 - Head-to-body attachment and rig mapping workflow
 - Automated regression fixture for complex commercial GLBs
 
 ### Verification still required
 - Run npm install, npm run build and npm test
-- Import a known-good skinned head GLB with ARKit 52 morph targets
+- Import the Elenith ARKit prototype ZIP and inspect its actual mesh/rig/morph layout
+- Import the separate Elenith head update ZIP and standalone GLB
 - Verify compressed geometry and KTX2 textures resolve from local decoder assets
 - Verify bone deformation, simultaneous morph targets, animation playback and material fidelity
 - Test memory, frame rate and orientation on the target Android phone
