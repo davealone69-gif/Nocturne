@@ -97,12 +97,6 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
     let mixer: THREE.AnimationMixer | null = null;
     let importedRoot: THREE.Object3D | null = null;
     let normalizedRoot: THREE.Group | null = null;
-    const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath("/draco/");
-    const ktx2Loader = new KTX2Loader();
-    ktx2Loader.setTranscoderPath("/basis/");
-    ktx2Loader.detectSupport(renderer);
-
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -115,6 +109,12 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.className = "stage";
     element.appendChild(renderer.domElement);
+
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath("/draco/");
+    const ktx2Loader = new KTX2Loader();
+    ktx2Loader.setTranscoderPath("/basis/");
+    ktx2Loader.detectSupport(renderer);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
