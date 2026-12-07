@@ -18,5 +18,5 @@ for (const [sourceName, destinationName] of destinations) {
     throw new Error(`Missing Three.js decoder assets: ${source}`);
   }
   await cp(source, destination, { recursive: true, force: true });
-  process.stdout.write(`Prepared ${destinationName} decoder assets.\\n`);
+  process.stdout.write(`Prepared ${destinationName} decoder assets.\n`);
 }
