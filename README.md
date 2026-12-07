@@ -81,10 +81,10 @@ The GLTF-specific Draco decoder files (from three/examples/jsm/libs/draco/gltf/)
 
 ### Import contract and current limits
 
-- Input: one binary .glb file. A .gltf plus loose sidecar files, FBX, VRM container files and ZIP bundles are not accepted by this picker.
+- Input: .glb, VRM (glTF binary container), or ZIP containing a .glb/.vrm or a .gltf with its referenced sidecar files. Standalone .gltf, FBX and OBJ are not accepted.
 - A valid import must contain at least one skinned mesh with a non-empty skeleton. Static meshes are deliberately rejected.
-- Morph targets and animation clips are preserved by the loader and counted in the import report. This first importer does not yet provide an ARKit expression mixer/editor, viseme UI, clip picker, rig retargeting, or head-to-body attachment workflow.
-- Embedded assets are expected. External URI dependencies are not packaged by this file picker.
+- Morph targets and animation clips are preserved by the loader and counted in the import report. The current stage provides named morph sliders, expression presets, basic viseme presets and an embedded animation clip selector. It does not yet provide audio-driven lip-sync, phoneme timing, facial bone rig authoring, rig retargeting, or head-to-body attachment.
+- GLB/VRM assets should embed their resources. ZIP imports can resolve relative .gltf sidecar resources packaged inside the same archive.
 - Very large/high-density heads consume GPU memory and may exceed a mobile device's available graphics budget. The importer does not decimate, simplify, or silently rewrite source geometry.
 - Decoder setup and browser import code are implemented, but real asset compatibility and mobile performance still require build and device verification.
 
