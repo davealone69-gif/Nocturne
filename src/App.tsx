@@ -86,7 +86,7 @@ export function App() {
         <div className="import-heading">
           <div>
             <p className="panel-label">External avatar head</p>
-            <p className="import-description">Load a rigged GLB. Skinning, embedded materials, morph targets and animation clips are retained.</p>
+            <p className="import-description">Import a rigged GLB / VRM or a ZIP containing glTF plus its textures and sidecar files.</p>
           </div>
           {riggedHeadFile ? (
             <button type="button" className="ghost compact" onClick={() => { setRiggedHeadFile(null); setRigStatus("Returned to the procedural face studio."); }}>
@@ -98,7 +98,7 @@ export function App() {
           <span>{riggedHeadFile ? "Choose another GLB" : "Import rigged GLB"}</span>
           <input
             type="file"
-            accept=".glb,model/gltf-binary"
+            accept=".glb,.gltf,.vrm,.zip,model/gltf-binary,model/gltf+json,application/zip"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
@@ -123,7 +123,7 @@ export function App() {
         </>
       )}
 
-      <ChipRow label="Look">
+      {!riggedHeadFile ? (\n        <>\n      <ChipRow label="Look">
         {PRESENTATIONS.map((item) => (
           <button
             key={item.id}
@@ -319,7 +319,7 @@ export function App() {
         )}
       </section>
 
-      <p className="footer-note">No account. No paywall. Source on GitHub.</p>
+        </>\n      ) : null}\n\n      <p className="footer-note">No account. No paywall. Source on GitHub.</p>
     </div>
   );
 }
