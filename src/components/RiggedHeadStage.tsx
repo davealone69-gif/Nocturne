@@ -266,7 +266,8 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
     mixerRef.current = null;
     clipsRef.current = [];
 
-    void file.arrayBuffer().then((data) => {
+    void (async () => {
+      if (disposed) return;
       if (disposed) return;
       const manager = new THREE.LoadingManager();
       let resourcePath = "";
@@ -360,9 +361,9 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
           parse(jsonBuffer);
         }
       } else {
-        parse(data);
+        parse(await file.arrayBuffer());
       }
-    }).catch((error: unknown) => {
+    })().catch((error: unknown) => {
       if (!disposed) onStatus(error instanceof Error ? `File read failed: ${error.message}` : "File read failed.");
     });
 
