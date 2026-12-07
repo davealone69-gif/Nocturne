@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import JSZip from "jszip";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
@@ -164,6 +165,7 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
     let importedRoot: THREE.Object3D | null = null;
     let normalizedRoot: THREE.Group | null = null;
     let currentBindings = new Map<string, MorphBinding[]>();
+    const archiveObjectUrls: string[] = [];
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -266,11 +268,18 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
 
     void file.arrayBuffer().then((data) => {
       if (disposed) return;
-      const loader = new GLTFLoader();
+      const manager = new THREE.LoadingManager();
+      let resourcePath = "";
+      const archiveResources = new Map<string, string>();
+      manager.setURLModifier((url) => {
+        const clean = decodeURIComponent(url).replace(/^\.\//, "").replace(/^\//, "");
+        return archiveResources.get(clean) ?? url;
+      });
+      const loader = new GLTFLoader(manager);
       loader.setDRACOLoader(dracoLoader);
       loader.setKTX2Loader(ktx2Loader);
       loader.setMeshoptDecoder(MeshoptDecoder);
-      loader.parse(data, "", (gltf) => {
+      const parse = (payload: ArrayBuffer) => loader.parse(payload, resourcePath, (gltf) => {
         if (disposed) {
           gltf.scenes.forEach(disposeObject);
           return;
@@ -322,9 +331,37 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
         onStatus(`Loaded ${file.name}: ${details.skinnedMeshes} skinned meshes, ${details.bones} bones, ${details.morphTargets} morph targets (${details.arkitTargets}/52 ARKit names), ${details.clips.length} clips.`);
       }, (error) => {
         if (disposed) return;
-        const message = error instanceof Error ? error.message : "Unknown GLB parse error";
-        onStatus(`GLB parse failed: ${message}`);
+        const message = error instanceof Error ? error.message : "Unknown glTF parse error";
+        onStatus(`Avatar parse failed: ${message}`);
       });
+
+      if (file.name.toLowerCase().endsWith(".zip")) {
+        onStatus(`Opening avatar archive ${file.name}…`);
+        const archive = await JSZip.loadAsync(file);
+        const entries = Object.values(archive.files).filter((entry) => !entry.dir);
+        const binary = entries.find((entry) => /\.(glb|vrm)$/i.test(entry.name));
+        const json = entries.find((entry) => entry.name.toLowerCase().endsWith(".gltf"));
+        if (!binary && !json) throw new Error("The ZIP contains no .glb, .vrm or .gltf avatar.");
+        if (binary) {
+          parse(await binary.async("arraybuffer"));
+        } else if (json) {
+          resourcePath = json.name.includes("/") ? json.name.slice(0, json.name.lastIndexOf("/") + 1) : "";
+          for (const entry of entries) {
+            if (entry.name === json.name) continue;
+            const blob = await entry.async("blob");
+            const objectUrl = URL.createObjectURL(blob);
+            archiveObjectUrls.push(objectUrl);
+            archiveResources.set(entry.name, objectUrl);
+            archiveResources.set(entry.name.replace(/^.*\//, ""), objectUrl);
+          }
+          const encoded = new TextEncoder().encode(await json.async("text"));
+          const jsonBuffer = new ArrayBuffer(encoded.byteLength);
+          new Uint8Array(jsonBuffer).set(encoded);
+          parse(jsonBuffer);
+        }
+      } else {
+        parse(data);
+      }
     }).catch((error: unknown) => {
       if (!disposed) onStatus(error instanceof Error ? `File read failed: ${error.message}` : "File read failed.");
     });
@@ -361,6 +398,7 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
       if (importedRoot) disposeObject(importedRoot);
       dracoLoader.dispose();
       ktx2Loader.dispose();
+      archiveObjectUrls.forEach((url) => URL.revokeObjectURL(url));
       renderer.dispose();
       if (element.contains(renderer.domElement)) element.removeChild(renderer.domElement);
     };
