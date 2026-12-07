@@ -95,16 +95,16 @@ export function App() {
           ) : null}
         </div>
         <label className="file-picker">
-          <span>{riggedHeadFile ? "Choose another GLB" : "Import rigged GLB"}</span>
+          <span>{riggedHeadFile ? "Choose another avatar file" : "Import avatar head"}</span>
           <input
             type="file"
-            accept=".glb,.gltf,.vrm,.zip,model/gltf-binary,model/gltf+json,application/zip"
+            accept=".glb,.vrm,.zip,model/gltf-binary,application/zip"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               event.currentTarget.value = "";
               if (!file) return;
-              if (!file.name.toLowerCase().endsWith(".glb")) {
-                setRigStatus("Unsupported file. Select a binary glTF .glb file.");
+              if (![".glb", ".vrm", ".zip"].some((extension) => file.name.toLowerCase().endsWith(extension))) {
+                setRigStatus("Unsupported file. Select a .glb, .vrm or ZIP containing a glTF avatar.");
                 return;
               }
               setRiggedHeadFile(file);
@@ -123,7 +123,9 @@ export function App() {
         </>
       )}
 
-      {!riggedHeadFile ? (\n        <>\n      <ChipRow label="Look">
+      {!riggedHeadFile ? (
+        <>
+      <ChipRow label="Look">
         {PRESENTATIONS.map((item) => (
           <button
             key={item.id}
@@ -319,7 +321,10 @@ export function App() {
         )}
       </section>
 
-        </>\n      ) : null}\n\n      <p className="footer-note">No account. No paywall. Source on GitHub.</p>
+        </>
+      ) : null}
+
+      <p className="footer-note">No account. No paywall. Source on GitHub.</p>
     </div>
   );
 }
