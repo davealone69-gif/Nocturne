@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 type Props = {
   file: File;
@@ -29,16 +32,18 @@ function inspectAvatar(root: THREE.Object3D, animations: THREE.AnimationClip[]):
   };
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
+  const bones = new Set<THREE.Bone>();
+  const morphNames = new Set<string>();
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     report.meshes += 1;
     if (object instanceof THREE.SkinnedMesh) {
       report.skinnedMeshes += 1;
-      report.bones += object.skeleton.bones.length;
+      object.skeleton.bones.forEach((bone) => bones.add(bone));
     }
     if (object.morphTargetDictionary) {
-      report.morphTargets += Object.keys(object.morphTargetDictionary).length;
+      Object.keys(object.morphTargetDictionary).forEach((name) => morphNames.add(name));
     }
     const list = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of list) {
@@ -49,6 +54,8 @@ function inspectAvatar(root: THREE.Object3D, animations: THREE.AnimationClip[]):
     }
   });
 
+  report.bones = bones.size;
+  report.morphTargets = morphNames.size;
   report.materials = materials.size;
   report.textures = textures.size;
   return report;
@@ -58,9 +65,11 @@ function disposeObject(root: THREE.Object3D) {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
+  const skeletons = new Set<THREE.Skeleton>();
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     geometries.add(object.geometry);
+    if (object instanceof THREE.SkinnedMesh) skeletons.add(object.skeleton);
     const list = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of list) {
       materials.add(material);
@@ -69,6 +78,7 @@ function disposeObject(root: THREE.Object3D) {
       }
     }
   });
+  skeletons.forEach((skeleton) => skeleton.dispose());
   textures.forEach((texture) => texture.dispose());
   materials.forEach((material) => material.dispose());
   geometries.forEach((geometry) => geometry.dispose());
@@ -86,6 +96,12 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
     let frame = 0;
     let mixer: THREE.AnimationMixer | null = null;
     let importedRoot: THREE.Object3D | null = null;
+    let normalizedRoot: THREE.Group | null = null;
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath("/draco/");
+    const ktx2Loader = new KTX2Loader();
+    ktx2Loader.setTranscoderPath("/basis/");
+    ktx2Loader.detectSupport(renderer);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -169,6 +185,9 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
     void file.arrayBuffer().then((data) => {
       if (disposed) return;
       const loader = new GLTFLoader();
+      loader.setDRACOLoader(dracoLoader);
+      loader.setKTX2Loader(ktx2Loader);
+      loader.setMeshoptDecoder(MeshoptDecoder);
       loader.parse(
         data,
         "",
@@ -197,9 +216,12 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
             return;
           }
 
-          importedRoot.position.sub(center);
-          importedRoot.scale.setScalar(2.15 / maxDimension);
-          pivot.add(importedRoot);
+          const fitScale = 2.15 / maxDimension;
+          normalizedRoot = new THREE.Group();
+          normalizedRoot.scale.setScalar(fitScale);
+          normalizedRoot.position.copy(center).multiplyScalar(-fitScale);
+          normalizedRoot.add(importedRoot);
+          pivot.add(normalizedRoot);
 
           if (gltf.animations.length > 0) {
             mixer = new THREE.AnimationMixer(importedRoot);
@@ -240,10 +262,10 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
       renderer.domElement.removeEventListener("pointerup", onUp);
       renderer.domElement.removeEventListener("pointercancel", onUp);
       mixer?.stopAllAction();
-      if (importedRoot) {
-        pivot.remove(importedRoot);
-        disposeObject(importedRoot);
-      }
+      if (normalizedRoot) pivot.remove(normalizedRoot);
+      if (importedRoot) disposeObject(importedRoot);
+      dracoLoader.dispose();
+      ktx2Loader.dispose();
       renderer.dispose();
       if (element.contains(renderer.domElement)) element.removeChild(renderer.domElement);
     };
