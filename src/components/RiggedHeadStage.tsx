@@ -268,7 +268,6 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
 
     void (async () => {
       if (disposed) return;
-      if (disposed) return;
       const manager = new THREE.LoadingManager();
       let resourcePath = "";
       const archiveResources = new Map<string, string>();
@@ -328,6 +327,7 @@ export function RiggedHeadStage({ file, onStatus }: Props) {
         mixerRef.current = mixer;
         clipsRef.current = gltf.animations;
         setSelectedClip(gltf.animations.length ? "0" : "");
+        setPlaying(gltf.animations.length > 0);
         setReport(details);
         onStatus(`Loaded ${file.name}: ${details.skinnedMeshes} skinned meshes, ${details.bones} bones, ${details.morphTargets} morph targets (${details.arkitTargets}/52 ARKit names), ${details.clips.length} clips.`);
       }, (error) => {
