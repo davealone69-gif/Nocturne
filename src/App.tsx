@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { FaceStage } from "./components/FaceStage";
+import { RiggedHeadStage } from "./components/RiggedHeadStage";
 import {
   EYE_COLORS,
   FACE_DEFAULTS,
@@ -32,6 +33,9 @@ export function App() {
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [riggedHeadFile, setRiggedHeadFile] = useState<File | null>(null);
+  const [rigStatus, setRigStatus] = useState("No external rigged head loaded.");
+  const handleRigStatus = useCallback((message: string) => setRigStatus(message), []);
 
   useEffect(() => {
     setSaved(loadFaces());
@@ -78,8 +82,46 @@ export function App() {
       <p className="lede">
         Free 3D face studio. Pick a look, style the hair, type a prompt, save faces on this device.
       </p>
-      <FaceStage params={params} />
-      <p className="hint">Drag on the head to rotate.</p>
+      <section className="import-panel">
+        <div className="import-heading">
+          <div>
+            <p className="panel-label">External avatar head</p>
+            <p className="import-description">Load a rigged GLB. Skinning, embedded materials, morph targets and animation clips are retained.</p>
+          </div>
+          {riggedHeadFile ? (
+            <button type="button" className="ghost compact" onClick={() => { setRiggedHeadFile(null); setRigStatus("Returned to the procedural face studio."); }}>
+              Use face studio
+            </button>
+          ) : null}
+        </div>
+        <label className="file-picker">
+          <span>{riggedHeadFile ? "Choose another GLB" : "Import rigged GLB"}</span>
+          <input
+            type="file"
+            accept=".glb,model/gltf-binary"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              if (!file.name.toLowerCase().endsWith(".glb")) {
+                setRigStatus("Unsupported file. Select a binary glTF .glb file.");
+                return;
+              }
+              setRiggedHeadFile(file);
+              setRigStatus(`Selected ${file.name}. Validating rig and loading embedded assets…`);
+            }}
+          />
+        </label>
+        <p className="hint" role="status">{rigStatus}</p>
+      </section>
+      {riggedHeadFile ? (
+        <RiggedHeadStage key={riggedHeadFile.name + riggedHeadFile.size + riggedHeadFile.lastModified} file={riggedHeadFile} onStatus={handleRigStatus} />
+      ) : (
+        <>
+          <FaceStage params={params} />
+          <p className="hint">Drag on the head to rotate.</p>
+        </>
+      )}
 
       <ChipRow label="Look">
         {PRESENTATIONS.map((item) => (
