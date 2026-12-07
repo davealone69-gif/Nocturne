@@ -7,12 +7,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types scripts/run-portrait-tests.mjs"
+    "test": "node --experimental-strip-types scripts/run-portrait-tests.mjs",
+    "predev": "node scripts/copy-gltf-decoders.mjs",
+    "prebuild": "node scripts/copy-gltf-decoders.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.172.0"
+    "three": "^0.172.0",
+    "jszip": "^3.10.1"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
