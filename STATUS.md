@@ -32,7 +32,7 @@
 - Verify bone deformation, simultaneous morph targets, animation playback and material fidelity
 - Test memory, frame rate and orientation on the target Android phone
 
-**No build or phone runtime test has been performed through this change. Do not mark this fixed until both build and runtime checks pass.**
+**REAL + VERIFIED:** GitHub Actions run #27 completed successfully on commit 941460941040f4cf38979d1c397f6432fa42ae5b. Dependency installation, TypeScript + Vite production build, and unit tests all passed. **UNVERIFIED:** no import test against the Dropbox Elenith archives and no phone/browser runtime test have been completed. Do not mark avatar compatibility fixed until those pass.
 
 ## Photoreal FreeLLMAPI — PARTIAL
 
