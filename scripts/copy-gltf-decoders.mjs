@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 const root = process.cwd();
 const libs = resolve(root, "node_modules/three/examples/jsm/libs");
 const destinations = [
-  ["draco", "draco"],
+  ["draco/gltf", "draco"],
   ["basis", "basis"],
 ];
 
