@@ -1,3 +1,14 @@
+# CURRENT PROJECT SNAPSHOT — 2026-12-19
+
+- Default branch `main` latest source commit: `31d9a5326ec4842965ac2437af19117d7453c035` (2026-11-28).
+- The latest commit adds the high-resolution turnaround sheet at `assets/characters/nocturne/turnaround-sheet.jpg`.
+- Nocturne remains a browser-based 3D face studio, not an Android APK project.
+- The FreeLLMAPI image-generation path is **PARTIAL**: source handles the server-side key/proxy and mocked error cases, but no live provider response was verified in this review.
+- `STATUS.md` last recorded 12 mocked portrait tests on 2026-11-06. Those are test-source/history claims, not a fresh test run on the 2026-11-28 asset commit.
+- Browser runtime, live FreeLLMAPI, image-generation quality, and current build/test results are **UNVERIFIED** in this review.
+
+---
+
 # Nocturne — Faces
 
 Free 3D face studio in the browser.
